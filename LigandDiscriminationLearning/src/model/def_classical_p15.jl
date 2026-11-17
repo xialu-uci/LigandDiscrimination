@@ -83,7 +83,7 @@ function make_ModelClassicalPotency(;)
 end
 
 # TODO: modify to return p15
-function fw(kD::Vector{Float64}, k_off::Vector{Float64}, p_class, model::ModelClassicalPotency)
+function fw(kD::Vector{Float64}, k_off::Vector{Float64}, p_class, model::ModelClassicalPotency; gradient_mode = false)
     # p_class should just be params_derepresented_ig.p_classical
 
     #fI, alpha, tT, g1, k_on_2d, kP, nKP, lambdaX, nC, XO1, O1max, O2max = p_class

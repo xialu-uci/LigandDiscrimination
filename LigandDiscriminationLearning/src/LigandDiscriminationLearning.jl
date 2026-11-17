@@ -1,6 +1,4 @@
 module LigandDiscriminationLearning
-
-# greet() = print("Hello World!")
 using Revise
 using Statistics
 using Dates
@@ -9,21 +7,28 @@ using ComponentArrays
 using Random
 using JLD2
 using Printf
-using Zygote
-using CairoMakie
-# using Optim, Optimization, OptimizationEvolutionary
-# using OptimizationOptimJL
-# using OptimizationBBO # This contains BBO Differential Evolution
-# using OptimizationNLopt # This contains NLopt algorithms including LN_SBPLX
-# import NLopt # For direct NLopt debugging in simplex.jl
+using Optim, Optimization, OptimizationEvolutionary
+using OptimizationOptimJL
+using OptimizationBBO # This contains BBO Differential Evolution
+using OptimizationNLopt # This contains NLopt algorithms including LN_SBPLX
+import NLopt # For direct NLopt debugging in simplex.jl
 
-# using Optimisers # , Zygote
-# # using ChainRulesCore # can prob get rid of ChainRulesCore
-# # using SciMLSensitivity
-# using LineSearches
-# # using FiniteDiff
-# # using ForwardDiff
+using Optimisers, Zygote
+using ChainRulesCore # can prob get rid of ChainRulesCore
+using SciMLSensitivity
+using LineSearches
+# using FiniteDiff
+using ForwardDiff
 include("FlexiFunctions.jl")
+
+using .FlexiFunctions
+
+# for plotting
+using CairoMakie
+
+
+
+export LinearAlgebra, ComponentArrays, FlexiFunctions, Random, JLD2
 
 using .FlexiFunctions
 
@@ -31,13 +36,32 @@ abstract type AbstractModel end # stores model type (for fw and loss) and params
 abstract type AbstractClassicalModel <: AbstractModel end 
 abstract type AbstractFlexiModel <: AbstractModel end  
 
+@kwdef struct LearningProblem{M<:AbstractModel}
+    data::Matrix{Float64} # modified to match data structure
+    model::M
+    mask::Vector{Bool} # modified to match data structure
+    loss_strategy::String = "normalized"
+end
+
+export LearningProblem
+export CallbackConfig, LearningConstants
+
+
 # include models
 include("model/def_classical_activation.jl")
 include("model/def_classical_p15.jl")
 
+# include learning routines and helpers
+include("get_loss.jl")
+include("learning_routines/base.jl") # CallbackConfig defined in here...
+include("learning_routines/diffevol.jl")
+
 # include other helpers
+include("shared_model_functions.jl")
 include("simulate_data.jl")
 include("plotting.jl")
+
+
 
 const asset_dir = "../LigandDiscriminationLocal"
 

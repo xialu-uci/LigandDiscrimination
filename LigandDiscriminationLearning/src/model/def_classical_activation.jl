@@ -97,30 +97,10 @@ function make_ModelClassicalActivation(;)
     )
 end
 
-function fw(x::Vector{Float64}, kD::Vector{Float64}, p_class, model::ModelClassicalActivation)
+function fw(x::Vector{Float64}, kD::Vector{Float64}, p_class, model::ModelClassicalActivation; gradient_mode = false)
 
    alpha, tT, g1, k_on_2d, kP, nKP, lambdaX, nC, XO1, O1max = p_class
 
-
-   
-
-    # eval_flex(x, p) = FlexiFunctions.evaluate_decompress(x, view(p, 1:length(p)))
-
-    # for (xi, kDi) in zip(x, kD)
-    #     CT = (1-fI)*(alpha * xi + tT + g1 * kDi / k_on_2d - sqrt((alpha * xi + tT + g1 * kDi / k_on_2d)^2 - 4 * alpha * xi * tT)) / 2
-    #     CN = (1 / (1 + g1 * kDi / kP))^nKP * CT
-    #     X = CN^nC / (lambdaX^nC + CN^nC)
-
-    #     O1_val = X / (XO1 + X)
-    #     O2_val = X # add back for o2 fitting
-
-    #     O1i = O1max * O1_val 
-    #     O2i = O2max * O2_val # add this back for o2 fitting
-    #     # O2i = 0.0 # for o1 only
-
-    #     push!(O1, O1i)
-    #     push!(O2, O2i)
-    # end
     CT = 0.5*(alpha * x .+ tT .+ (g1/k_on_2d *kD).- sqrt.((alpha * x .+ tT .+ (g1/k_on_2d *kD)).^2 .- 4 * alpha * tT * x ))
 
     CN = (1 ./(1 .+ g1/kP .* kD)).^nKP .* CT

@@ -1,0 +1,29 @@
+using LigandDiscriminationLearning
+using JLD2
+using Random
+
+Random.seed!(1234)
+# load in data
+savedir = joinpath(LigandDiscriminationLearning.asset_dir, "tests")
+
+@load joinpath(LigandDiscriminationLearning.asset_dir, "data", "sim_data_rd_15_points_5_kD_0.0_noise.jld2") sim_data p_class
+
+# make r-d model
+model = LigandDiscriminationLearning.make_ModelClassicalActivation()
+
+ig = model.params_repr_ig
+
+# make r-d LearningProblem
+my_prob = LigandDiscriminationLearning.LearningProblem(
+    data = sim_data,
+    model = model,
+    mask = Vector{Bool}(trues(size(sim_data)[1])),
+    loss_strategy = "vanilla"
+)
+
+# test bbo_learn
+result = LigandDiscriminationLearning.bbo_learn(my_prob, ig)
+
+# plot overlay 
+
+fig = LigandDiscriminationLearning.plot_rd(sim_data, result.fit_params_derepr; save_path = joinpath(savedir, "bbo_fit_sim_data_rd_15_points_5_kD_0.0_noise.png"))

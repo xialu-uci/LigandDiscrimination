@@ -10,7 +10,7 @@ function sim_dose_response(num_kD, num_doses, noise_level, p_class; save_path = 
     model = make_ModelClassicalActivation(;)
     dose_response = fw(x, kD, p_class, model) # no k_off needed for dose response, just kD and p_class
     dose_response_noisy = dose_response .+ noise_level * randn(length(dose_response))
-    sim_data = [kD x dose_response_noisy]
+    sim_data = [x kD dose_response_noisy]
     if !isnothing(save_path)
         mkpath(dirname(save_path))
         @save save_path sim_data p_class

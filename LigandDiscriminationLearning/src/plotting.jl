@@ -28,13 +28,13 @@ end
 
 function plot_rd(data, p_class; save_path = nothing)
    
-    kD_list = unique(data[:, 1])
+    kD_list = unique(data[:, 2])
     colors = cgrad(:viridis, length(kD_list); categorical = true)
     # split data by kD values    end
     plotting_dict = Dict{Float64, Tuple{Vector{Float64}, Vector{Float64}}}()
     for kD in kD_list
-        data_kD = data[data[:, 1] .== kD, :]
-        x = data_kD[:, 2]
+        data_kD = data[data[:, 2] .== kD, :]
+        x = data_kD[:, 1]
         rd = data_kD[:, 3]
         plotting_dict[kD] = (x, rd)
     end
