@@ -32,6 +32,7 @@ abstract type AbstractClassicalModel <: AbstractModel end
 abstract type AbstractFlexiModel <: AbstractModel end  
 
 # include models
+include("model/def_classical_activation.jl")
 include("model/def_classical_p15.jl")
 
 # include other helpers
