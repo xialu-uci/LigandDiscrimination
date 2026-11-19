@@ -111,6 +111,43 @@ function fw(x::Vector{Float64}, kD::Vector{Float64}, p_class, model::ModelClassi
     return O1
 end
 
+function get_potency(kD_list::Vector{Float64}, p_class, model::ModelClassicalActivation; potency_threshold = .15, xmin = 1e-8, xmax = 1e-1, num_points = 1000)
+    # if logbase == 2
+    #     logfunction = log2
+    # elseif logbase == 10
+    #     logfunction = 10
+    # else
+    #     logfunction = x --> log(logbase, x)
+    # end
+
+    x = 10 .^ range(log10(xmin), log10(xmax), num_points)
+    # println(x)
+    kD_list = unique(kD_list) # expecting it to be given unique anyways
+    kD_full = repeat(kD_list, inner=length(x)) # repeat each kD for each dose
+    x = repeat(x, outer=length(kD_list)) # repeat each x for each kD
+   
+    O1 = fw(x::Vector{Float64}, kD_full::Vector{Float64}, p_class, model::ModelClassicalActivation; gradient_mode = false)
+    p_list = Vector{Float64}(undef, length(kD_list))
+    activation = Vector{Float64}(undef, length(kD_list))
+
+    for (i,kD) in enumerate(kD_list)
+        O1_kD = O1[kD_full.==kD]
+        x_kD = x[kD_full.==kD]
+        try
+            p_list[i] = x_kD[findfirst(O1_kD .≥ potency_threshold)]
+            activation[i] = O1_kD[findfirst(O1_kD .≥ potency_threshold)]
+        catch
+            p_list[i] = NaN
+            activation[i] = O1_kD[end]
+
+        end
+    end
+
+    thresholds = potency_threshold * ones(length(kD_list))
+
+    return [kD_list p_list activation thresholds]
+end
+
 
 
 function represent_on_type(p_derepresented, model_by_type::Type{ModelClassicalActivation})

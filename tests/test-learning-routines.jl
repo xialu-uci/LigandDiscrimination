@@ -26,4 +26,14 @@ result = LigandDiscriminationLearning.bbo_learn(my_prob, ig)
 
 # plot overlay 
 
-fig = LigandDiscriminationLearning.plot_rd(sim_data, result.fit_params_derepr; save_path = joinpath(savedir, "bbo_fit_sim_data_rd_15_points_5_kD_0.0_noise.png"))
+fig1 = LigandDiscriminationLearning.plot_rd(sim_data, result.fit_params_derepr; save_path = joinpath(savedir, "bbo_fit_sim_data_rd_15_points_5_kD_0.0_noise.png"))
+
+# kD_list = unique(sim_data[:,2])
+
+# p15_exp = LigandDiscriminationLearning.get_potency(kD_list, result.fit_params_derepr, model)
+
+# kD_dense = 2.0 .^ range(3, 8; length=100)
+
+# p15_interpolated = LigandDiscriminationLearning.get_potency(kD_dense, result.fit_params_derepr, model)
+
+fig2 = LigandDiscriminationLearning.plot_p15_from_rd(sim_data, result.fit_params_derepr, model; save_path = joinpath(savedir, "p15_from_bbo_fit_sim_data_rd_15_points_5_kD_0.0_noise.png"))
