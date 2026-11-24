@@ -26,7 +26,19 @@ function plot_potency(data, p_class; save_path = nothing)
     return fig1
 end
 
-function plot_rd(data, p_class; save_path = nothing)
+# for labeling
+function params_string(p_class; digits = 3)
+    ks = collect(keys(p_class))
+    w = maximum(length ∘ string, ks)
+    join(
+        [rpad(string(k), w) * " = " * string(round(p_class[k]; sigdigits = digits)) for k in ks],
+        "\n",
+    )
+end
+
+function plot_rd(data, p_derepr, model_constructor; save_path = nothing)
+    println(p_derepr)
+    p_class = p_derepr.p_classical
    
     kD_list = unique(data[:, 2])
     colors = cgrad(:viridis, length(kD_list); categorical = true)
@@ -39,22 +51,23 @@ function plot_rd(data, p_class; save_path = nothing)
         plotting_dict[kD] = (x, rd)
     end
 
-    model = make_ModelClassicalActivation(;)
+    model = model_constructor(;)
 
     fig1 = CairoMakie.Figure(size = (800, 600))
     ax1 = CairoMakie.Axis(fig1[1, 1], xlabel = "x", ylabel = "rd", xscale = log10)
     for (i, kD) in enumerate(kD_list)
         x, rd = plotting_dict[kD]
         # drop nans
-        valid_indices = .!isnan.(log10.(x) .+ log10.(rd))
+        valid_indices = .!isinf.(log10.(x) .+ log10.(rd))
         x = x[valid_indices]
         rd = rd[valid_indices]
-        
+        # println(x)
+        # println(valid_indices)
         # for fit use denser x values
         #x_dense = collect(x[1]:0.01:x[end]) # make this a vector
-        x_dense = 10.0 .^ range(-8, -1; length=100)
+        x_dense = 10.0 .^ range(log10(minimum(x)), log10(maximum(x)); length=100)
         # x_dense = vcat(0.0, x_dense) # add 0 dose to the beginning
-        kD_dense = kD .* ones(length(x_dense)) # keep same ratio of k_off/kD
+        kD_dense = kD .* ones(length(x_dense)) 
         rd_fit = fw(x_dense, kD_dense, p_class, model)
 
         println("rd: $(rd[1]), $(rd[end])")
@@ -63,6 +76,10 @@ function plot_rd(data, p_class; save_path = nothing)
         CairoMakie.lines!(ax1, x_dense, rd_fit; color = colors[i])
     end
     CairoMakie.Legend(fig1[1, 2], ax1, "kD values")
+    CairoMakie.Label(
+    fig1[2, 2], params_string(p_class);
+    halign = :left, valign = :top, font = "DejaVu Sans Mono", fontsize = 12, tellwidth = false,
+)
   
     # for fit use denser x values
     # x_dense = collect(x[1]:0.01:x[end]) # make this a vector
@@ -83,13 +100,17 @@ function plot_rd(data, p_class; save_path = nothing)
     return fig1
 end
 
-function plot_p15_from_rd(data, p_class, model; save_path= nothing)
+function plot_p15_from_rd(data, p_derepr, model; save_path= nothing)
+    p_class = p_derepr.p_classical
 
     kD_list = unique(data[:,2])
 
     p15 = LigandDiscriminationLearning.get_potency(kD_list, p_class, model)[:,2]
 
-    kD_dense = 2.0 .^ range(3, 8; length=100)
+    # min_kD = minimum(kD_list)
+    
+
+    kD_dense = 2.0 .^ range(log2(minimum(kD_list)), log2(maximum(kD_list)); length=100)
 
     p15_fit = LigandDiscriminationLearning.get_potency(kD_dense, p_class, model)[:,2]
 
@@ -128,27 +149,27 @@ function plot_loss(result; save_path = nothing)
     # Log scale requires strictly positive values
     use_log = all(>(0), vals)
 
-    fig = Figure(size = (800, 500))
-    ax = Axis(fig[1, 1];
+    fig = CairoMakie.Figure(size = (800, 500))
+    ax = CairoMakie.Axis(fig[1, 1];
         xlabel = "Iteration",
         ylabel = "Loss",
         title = "BBO training loss",
         yscale = use_log ? log10 : identity,
     )
 
-    lines!(ax, iters, vals; label = "Loss", linewidth = 1.5, color = (:steelblue, 0.6))
-    lines!(ax, iters, best_so_far; label = "Best so far", linewidth = 2.5, color = :crimson)
-    axislegend(ax; position = :rt)
+    CairoMakie.lines!(ax, iters, vals; label = "Loss", linewidth = 1.5, color = (:steelblue, 0.6))
+    # CairoMakie.lines!(ax, iters, best_so_far; label = "Best so far", linewidth = 2.5, color = :crimson)
+    CairoMakie.axislegend(ax; position = :rt)
 
     # Annotate final and best values
     final_loss = vals[end]
     best_loss = best_so_far[end]
-    Label(fig[2, 1],
+    CairoMakie.Label(fig[2, 1],
         "Final loss: $(round(final_loss; sigdigits = 4))   |   Best loss: $(round(best_loss; sigdigits = 4))   |   Iterations: $(length(losses))";
         fontsize = 12, tellwidth = false)
 
     if save_path !== nothing
-        save(save_path, fig)
+        CairoMakie.save(save_path, fig)
         println("Saved loss plot to $save_path")
     end
 

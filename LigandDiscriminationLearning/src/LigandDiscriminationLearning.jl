@@ -26,6 +26,10 @@ using .FlexiFunctions
 # for plotting
 using CairoMakie
 
+# for testing consistency
+using Random
+
+Random.seed!(1234)
 
 
 export LinearAlgebra, ComponentArrays, FlexiFunctions, Random, JLD2
@@ -60,6 +64,7 @@ include("learning_routines/diffevol.jl")
 include("shared_model_functions.jl")
 include("simulate_data.jl")
 include("plotting.jl")
+include("fitting_wrappers.jl")
 
 
 

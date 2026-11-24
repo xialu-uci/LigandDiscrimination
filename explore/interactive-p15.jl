@@ -143,14 +143,19 @@ function explore_3d(potency_func, specs;
     return fig
 end
 
-# fig = explore_3d(pettman_p15_fn, pettman_specs; zlims = (-6, 3))
-# screen = display(fig)
-# isinteractive() || wait(screen)
+fig1 = explore_3d(pettman_p15_fn, pettman_specs; zlims = (-6, 3))
 
 p15_classical_activation = make_grid_potency(O1_classical_activation; xmin = 1e-8, xmax = 1e-1)
 
-fig = explore_3d(p15_classical_activation, classical_activation_specs;
-                 logkP_range = (-1, log10(2.0)),      # kP bounds: 0.1 to 2
-                 zlims = (-8, -1))
-screen = display(fig)
-isinteractive() || wait(screen)
+fig2 = explore_3d(p15_classical_activation, classical_activation_specs;
+                  logkP_range = (-1, log10(2.0)),
+                  zlims = (-8, -1))
+
+screen1 = display(GLMakie.Screen(), fig1)
+screen2 = display(GLMakie.Screen(), fig2)
+
+# keep the script alive until both windows are closed (only matters when run as a script)
+if !isinteractive()
+    wait(screen1)
+    wait(screen2)
+end

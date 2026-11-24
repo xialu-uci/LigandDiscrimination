@@ -2,7 +2,7 @@ using LigandDiscriminationLearning
 using JLD2
 using Random
 
-Random.seed!(1234)
+# Random.seed!(1234)
 # load in data
 savedir = joinpath(LigandDiscriminationLearning.asset_dir, "tests")
 
@@ -26,7 +26,7 @@ result = LigandDiscriminationLearning.bbo_learn(my_prob, ig)
 
 # plot overlay 
 
-fig1 = LigandDiscriminationLearning.plot_rd(sim_data, result.fit_params_derepr; save_path = joinpath(savedir, "bbo_fit_sim_data_rd_15_points_5_kD_0.0_noise.png"))
+fig1 = LigandDiscriminationLearning.plot_rd(sim_data, result.fit_params_derepr; save_path = joinpath(savedir, "sim_data_rd_15_points_5_kD_0.0_noise/bbo_fit.png"))
 
 # kD_list = unique(sim_data[:,2])
 
@@ -36,4 +36,6 @@ fig1 = LigandDiscriminationLearning.plot_rd(sim_data, result.fit_params_derepr; 
 
 # p15_interpolated = LigandDiscriminationLearning.get_potency(kD_dense, result.fit_params_derepr, model)
 
-fig2 = LigandDiscriminationLearning.plot_p15_from_rd(sim_data, result.fit_params_derepr, model; save_path = joinpath(savedir, "p15_from_bbo_fit_sim_data_rd_15_points_5_kD_0.0_noise.png"))
+fig2 = LigandDiscriminationLearning.plot_p15_from_rd(sim_data, result.fit_params_derepr, model; save_path = joinpath(savedir, "sim_data_rd_15_points_5_kD_0.0_noise/p15_from_rd_bbo.png"))
+
+fig3 = LigandDiscriminationLearning.plot_loss(result; save_path = joinpath(savedir, "sim_data_rd_15_points_5_kD_0.0_noise/bbo_loss_history.png"))
