@@ -5,6 +5,7 @@ function fit(data, model_constructor, learning_routine; loss_strategy = "vanilla
 model = model_constructor()# LigandDiscriminationLearning.make_ModelClassicalActivation()
 
 ig = model.params_repr_ig
+
 mask = Vector{Bool}(trues(size(data)[1])) # future: can add argument to construct masks
 
 # make r-d LearningProblem

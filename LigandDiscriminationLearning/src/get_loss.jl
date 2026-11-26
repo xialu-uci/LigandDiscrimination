@@ -13,8 +13,11 @@ function get_loss(params; learning_problem::LearningProblem{M}, gradient_mode = 
     # println(size(y))
     # println("params $params")
     # println("is y_pred >1")
+    
     params = derepresent_all(params, learning_problem.model) # will return input for AbstractFlexiBasicModel
+    # println(params)
     y_pred = fw(in1, in2, params, learning_problem.model; gradient_mode = gradient_mode)
+    # println(y_pred)
     # println("fw returns ", y_pred)
     # println(y_pred === nothing)
     # println(y_pred === nothing ? "nothing" : size(y_pred))
@@ -30,6 +33,7 @@ function get_loss(params; learning_problem::LearningProblem{M}, gradient_mode = 
 
     if length(y_pred_vec) != length(y_vec)
         println("warn size mismatch")
+        println("y_pred_vec = $(length(y_pred_vec)), y_vec = $(length(y_vec))")
         return 1e6 + sum(abs2, params)
     end
     # println("pred: $y_pred")

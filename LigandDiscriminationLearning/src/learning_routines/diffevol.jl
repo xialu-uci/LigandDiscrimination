@@ -17,7 +17,7 @@ function bbo_learn(learning_problem, p_repr_ig)
     # p
     p = [1.0, 100.0] # here p is just a placeholder, not used in the obj_func, but required by Optimization.jl
    
-    # maxiters = 10 # j checking something
+    # maxiters = 1 # j checking something
     maxiters = 300000 # not reduced for testing
 
     # callback is a function called at each iteration, s.t. optimzation stops if it returns true

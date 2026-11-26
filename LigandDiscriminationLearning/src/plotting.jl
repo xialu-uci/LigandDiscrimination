@@ -37,9 +37,8 @@ function params_string(p_class; digits = 3)
 end
 
 function plot_rd(data, p_derepr, model_constructor; save_path = nothing)
-    println(p_derepr)
+    # println(p_derepr)
     p_class = p_derepr.p_classical
-   
     kD_list = unique(data[:, 2])
     colors = cgrad(:viridis, length(kD_list); categorical = true)
     # split data by kD values    end
@@ -55,43 +54,31 @@ function plot_rd(data, p_derepr, model_constructor; save_path = nothing)
 
     fig1 = CairoMakie.Figure(size = (800, 600))
     ax1 = CairoMakie.Axis(fig1[1, 1], xlabel = "x", ylabel = "rd", xscale = log10)
+    sq_errs = Float64[]
     for (i, kD) in enumerate(kD_list)
         x, rd = plotting_dict[kD]
         # drop nans
         valid_indices = .!isinf.(log10.(x) .+ log10.(rd))
         x = x[valid_indices]
         rd = rd[valid_indices]
-        # println(x)
-        # println(valid_indices)
-        # for fit use denser x values
-        #x_dense = collect(x[1]:0.01:x[end]) # make this a vector
         x_dense = 10.0 .^ range(log10(minimum(x)), log10(maximum(x)); length=100)
-        # x_dense = vcat(0.0, x_dense) # add 0 dose to the beginning
         kD_dense = kD .* ones(length(x_dense)) 
         rd_fit = fw(x_dense, kD_dense, p_class, model)
 
-        println("rd: $(rd[1]), $(rd[end])")
-       # CairoMakie.lines!(ax1, kD, p15; label = "data", color = :blue)
+        rd_pred = fw(x, kD .* ones(length(x)), p_class, model)
+        append!(sq_errs, (rd_pred .- rd) .^ 2)
+
+        # println("rd: $(rd[1]), $(rd[end])")
         CairoMakie.scatter!(ax1, x, rd; label = "kD = $(kD)", color = colors[i]) 
         CairoMakie.lines!(ax1, x_dense, rd_fit; color = colors[i])
     end
+    rmse = sqrt(sum(sq_errs) / length(sq_errs))
+    ax1.title = "Dose Response Curves, RMSE = $(round(rmse; sigdigits = 3))"
     CairoMakie.Legend(fig1[1, 2], ax1, "kD values")
     CairoMakie.Label(
-    fig1[2, 2], params_string(p_class);
-    halign = :left, valign = :top, font = "DejaVu Sans Mono", fontsize = 12, tellwidth = false,
-)
-  
-    # for fit use denser x values
-    # x_dense = collect(x[1]:0.01:x[end]) # make this a vector
-
-    # kD_dense = kD[1] .* ones(length(x_dense)) # keep same ratio of k_off/kD
-
-#     rd_fit = fw(x_dense, kD_dense, p_class, model)
-#     fig1 = CairoMakie.Figure(size = (800, 600))
-#     ax1 = CairoMakie.Axis(fig1[1, 1], xlabel = "x", ylabel = "rd", xscale = log10, yscale = log10)
-#    # CairoMakie.lines!(ax1, kD, p15; label = "data", color = :blue)
-#     CairoMakie.scatter!(ax1, x, rd; label = "data", color = :blue)
-#     CairoMakie.lines!(ax1, x_dense, rd_fit; label = "fit", color = :red)
+        fig1[2, 2], params_string(p_class);
+        halign = :left, valign = :top, font = "DejaVu Sans Mono", fontsize = 12, tellwidth = false,
+    )
     if !isnothing(save_path)
         mkpath(dirname(save_path))
         CairoMakie.save(save_path, fig1)
