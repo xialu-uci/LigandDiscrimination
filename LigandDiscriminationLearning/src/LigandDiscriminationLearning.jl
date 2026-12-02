@@ -55,6 +55,7 @@ export CallbackConfig, LearningConstants
 include("model/def_classical_activation.jl")
 include("model/def_classical_p15.jl")
 include("model/def_kpxo_limited.jl")
+include("model/def_kpliff.jl")
 
 # include learning routines and helpers
 include("get_loss.jl")
