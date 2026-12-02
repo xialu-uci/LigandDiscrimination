@@ -2,7 +2,7 @@ using LigandDiscriminationLearning
 using JLD2
 
 datadir  = joinpath(LigandDiscriminationLearning.asset_dir, "data")
-savedir  = joinpath(LigandDiscriminationLearning.asset_dir, "exp/11272026/kpxo-classical-truncPMHC")
+savedir  = joinpath(LigandDiscriminationLearning.asset_dir, "tests/12012026/kpliff-classical")
 
 cyto   = "cytotoxic-dose-response.jld2"
 helper = "helper-dose-response.jld2"
@@ -11,7 +11,8 @@ cd8ko  = "cytotoxic-cd8ko-dose-response.jld2"
 files = [cyto, helper, cd8ko]
 
 # model_constructor = LigandDiscriminationLearning.make_ModelClassicalLimited
-model_constructor = LigandDiscriminationLearning.make_ModelClassicalActivation
+# model_constructor = LigandDiscriminationLearning.make_ModelClassicalActivation
+model_constructor = LigandDiscriminationLearning.make_ModelKPLIFF
 learning_routine  = LigandDiscriminationLearning.bbo_learn
 
 const KD = Dict(
@@ -23,7 +24,7 @@ const KD = Dict(
     "4A" => 62.3,
     "5Y" => 157.7,
 )
-
+# I think there is a typo here and that the k_off in numerator should be k_on
 # Drop rows whose kD (column 2) matches the excluded ligand's kD
 function kd_exclusion(data, kd_key)
     kd_val = KD[kd_key]
@@ -39,6 +40,25 @@ end
 
 results = Dict{Tuple{String,String},Any}()
 
+# just individualy fit files to model, no exclusions
+for file in files
+    @load joinpath(datadir, file) data
+    result, my_prob = LigandDiscriminationLearning.fit(data, model_constructor, learning_routine)
+    results[("all-kd", file)] = result
+
+    fit_params_derepr = result.fit_params_derepr
+    file_end = first(split(file, ".", limit=2))
+
+    # Plot against the data that was fit
+    LigandDiscriminationLearning.plot_rd(
+        data, fit_params_derepr, model_constructor;
+        save_path = joinpath(savedir, "fit_overlay_" * file_end * ".png"))
+    LigandDiscriminationLearning.plot_p15_from_rd(
+        data, fit_params_derepr, my_prob.model;
+        save_path = joinpath(savedir, "fit_p15_" * file_end * ".png"))
+end
+
+# excluding some ligands to see if can fit better
 # for (label, kd_key) in conditions
 #     savedir = joinpath(basedir, label)
 #     mkpath(savedir)
@@ -62,23 +82,25 @@ results = Dict{Tuple{String,String},Any}()
 #             save_path = joinpath(savedir, "fit_p15_" * file_end * ".png"))
 #     end
 # end
-for file in files
 
-    @load joinpath(datadir, file) data
-    fit_data = data[data[:, 1] .≤ 1e1, :]
+#cutting off higher pMHC conc to get rid of nonmonotonicity in the dose response curves
+# for file in files
 
-    result, my_prob = LigandDiscriminationLearning.fit(fit_data, model_constructor, learning_routine)
-            # results[(label, file)] = result
+#     @load joinpath(datadir, file) data
+#     fit_data = data[data[:, 1] .≤ 1e1, :]
 
-    fit_params_derepr = result.fit_params_derepr
-    file_end = first(split(file, ".", limit=2))
+#     result, my_prob = LigandDiscriminationLearning.fit(fit_data, model_constructor, learning_routine)
+#             # results[(label, file)] = result
 
-    # Plot against the data that was fit
-    LigandDiscriminationLearning.plot_rd(
-        fit_data, fit_params_derepr, model_constructor;
-        save_path = joinpath(savedir, "fit_overlay_" * file_end * ".png"))
-    LigandDiscriminationLearning.plot_p15_from_rd(
-        fit_data, fit_params_derepr, my_prob.model;
-        save_path = joinpath(savedir, "fit_p15_" * file_end * ".png"))
+#     fit_params_derepr = result.fit_params_derepr
+#     file_end = first(split(file, ".", limit=2))
 
-end
+#     # Plot against the data that was fit
+#     LigandDiscriminationLearning.plot_rd(
+#         fit_data, fit_params_derepr, model_constructor;
+#         save_path = joinpath(savedir, "fit_overlay_" * file_end * ".png"))
+#     LigandDiscriminationLearning.plot_p15_from_rd(
+#         fit_data, fit_params_derepr, my_prob.model;
+#         save_path = joinpath(savedir, "fit_p15_" * file_end * ".png"))
+
+# end
