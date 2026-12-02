@@ -2,7 +2,7 @@ using LigandDiscriminationLearning
 using JLD2
 
 datadir  = joinpath(LigandDiscriminationLearning.asset_dir, "data")
-savedir  = joinpath(LigandDiscriminationLearning.asset_dir, "tests/12012026/kpliff-classical")
+savedir  = joinpath(LigandDiscriminationLearning.asset_dir, "tests/12022026/kpxo-nl-classical")
 
 cyto   = "cytotoxic-dose-response.jld2"
 helper = "helper-dose-response.jld2"
@@ -12,7 +12,8 @@ files = [cyto, helper, cd8ko]
 
 # model_constructor = LigandDiscriminationLearning.make_ModelClassicalLimited
 # model_constructor = LigandDiscriminationLearning.make_ModelClassicalActivation
-model_constructor = LigandDiscriminationLearning.make_ModelKPLIFF
+# model_constructor = LigandDiscriminationLearning.make_ModelKPLIFF
+model_constructor = LigandDiscriminationLearning.make_ModelClassActNLSolve
 learning_routine  = LigandDiscriminationLearning.bbo_learn
 
 const KD = Dict(

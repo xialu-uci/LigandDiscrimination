@@ -7,6 +7,7 @@ using ComponentArrays
 using Random
 using JLD2
 using Printf
+using NLsolve
 using Optim, Optimization, OptimizationEvolutionary
 using OptimizationOptimJL
 using OptimizationBBO # This contains BBO Differential Evolution
@@ -56,6 +57,7 @@ include("model/def_classical_activation.jl")
 include("model/def_classical_p15.jl")
 include("model/def_kpxo_limited.jl")
 include("model/def_kpliff.jl")
+include("model/def_classical_activation_nlsolve.jl")
 
 # include learning routines and helpers
 include("get_loss.jl")
