@@ -1,4 +1,4 @@
-struct ModelClassActNLSolve <: AbstractClassicalModel
+struct ModelFlexiKPXO <: AbstractClassicalModel
     p_classical_derepresented_ig::ComponentArray{Float64} # classical parameters
     p_derepresented_lowerbounds::ComponentArray{Float64} # lower bounds for derepresented parameters
     p_derepresented_upperbounds::ComponentArray{Float64} # upper bounds for derepresented parameters
@@ -8,7 +8,7 @@ struct ModelClassActNLSolve <: AbstractClassicalModel
     
 end
 
-function make_ModelClassActNLSolve(;)
+function make_ModelFlexiKPXO(; flexi_dofs = 8)
    # close initial guess 
     p_classical_derepresented_ig = ComponentArray(
         # fI=0.5,
@@ -66,18 +66,21 @@ function make_ModelClassActNLSolve(;)
         # extraCD2 = 1.0; # have to change how handling later
         # extraPD1 = 200.0
     )
-
+    
+    flex1_params = FlexiFunctions.generate_flexi_ig(flexi_dofs)
     
     u0 = [0.0]
 
     params_repr_ig = ComponentArray(
-        p_classical=represent_on_type(p_classical_derepresented_ig, ModelClassActNLSolve),
+        p_classical=represent_on_type(p_classical_derepresented_ig, ModelFlexiKPXO),
+        flex1_params = deepcopy(flex1_params)
         # p_extra = represent_on_type(p_extra_derepresented_ig, ModelCombiClassic)
         # no flex
     )
 
     params_derepresented_ig = ComponentArray(
         p_classical=deepcopy(p_classical_derepresented_ig),
+        flex1_params = deepcopy(flex1_params)
        # p_extra = deepcopy(p_extra_derepresented_ig)
         # no flex
         
@@ -86,7 +89,7 @@ function make_ModelClassActNLSolve(;)
     
 
 
-    return ModelClassActNLSolve(
+    return ModelFlexiKPXO(
         p_classical_derepresented_ig,
         p_derepresented_lowerbounds,
         p_derepresented_upperbounds,
@@ -97,18 +100,20 @@ function make_ModelClassActNLSolve(;)
     )
 end
 
-function fw(x::Vector{Float64}, kD::Vector{Float64}, p_class, model::ModelClassActNLSolve; gradient_mode = false)
+function fw(x::Vector{Float64}, kD::Vector{Float64}, params, model::ModelFlexiKPXO; gradient_mode = false)
 
-    alpha, tT, g1, k_on_2d, kP, lambdaX, nC, XO1, O1max = p_class
+    alpha, tT, g1, k_on_2d, kP, lambdaX, nC, XO1, O1max = params.p_class
+    flex1_params = params.flex1_params
 
-    function solve_c3(xi, kDi, p_class)
-    alpha, tT, g1, kon, kP = p_class[1], p_class[2], p_class[3], p_class[4], p_class[5]
+    function solve_c3(xi, kDi, p_class, flex1_params)
+
+    alpha, tT, g1, k_on_2d, kP = p_class[1], p_class[2], p_class[3], p_class[4], p_class[5]
     koff = g1 * kDi
 
         function f!(F, u)
             P, T, c0, c1, c2, c3 = u
             #     -k_on_2d * P * T + k_off * (c0 + c1 + c2 + c3) = 0
-            F[1] = kon*P*T - (koff + kP)*c0
+            F[1] = k_on_2d * FlexiFunction.evaluate_decompress(P*T / (P*T + 1.0), flex1_params; gradient_mode = gradient_mode) * (P*T + 1.0) - (koff + kP)*c0
             F[2] = kP*c0   - (koff + kP)*c1
             F[3] = kP*c1   - (koff + kP)*c2
             F[4] = kP*c2   - koff*c3
@@ -130,7 +135,7 @@ function fw(x::Vector{Float64}, kD::Vector{Float64}, p_class, model::ModelClassA
     return O1
 end
 
-function get_potency(kD_list::Vector{Float64}, p_class, model::ModelClassActNLSolve; potency_threshold = .15, xmin = 1e-8, xmax = 1e-1, num_points = 1000)
+function get_potency(kD_list::Vector{Float64}, p_class, model::ModelFlexiKPXO; potency_threshold = .15, xmin = 1e-8, xmax = 1e-1, num_points = 1000)
     # if logbase == 2
     #     logfunction = log2
     # elseif logbase == 10
@@ -145,7 +150,7 @@ function get_potency(kD_list::Vector{Float64}, p_class, model::ModelClassActNLSo
     kD_full = repeat(kD_list, inner=length(x)) # repeat each kD for each dose
     x = repeat(x, outer=length(kD_list)) # repeat each x for each kD
    
-    O1 = fw(x::Vector{Float64}, kD_full::Vector{Float64}, p_class, model::ModelClassActNLSolve; gradient_mode = false)
+    O1 = fw(x::Vector{Float64}, kD_full::Vector{Float64}, p_class, model::ModelFlexiKPXO; gradient_mode = false)
     p_list = Vector{Float64}(undef, length(kD_list))
     activation = Vector{Float64}(undef, length(kD_list))
 
@@ -169,7 +174,7 @@ end
 
 
 
-function represent_on_type(p_derepresented, model_by_type::Type{ModelClassActNLSolve})
+function represent_on_type(p_derepresented, model_by_type::Type{ModelFlexiKPXO})
     return ComponentArray(
         # fI=log(p_derepresented.fI),  # log
         alpha=log(p_derepresented.alpha),
@@ -188,7 +193,7 @@ function represent_on_type(p_derepresented, model_by_type::Type{ModelClassActNLS
     
 end
 
-function derepresent(p_repr, model::ModelClassActNLSolve)
+function derepresent(p_repr, model::ModelFlexiKPXO)
     return ComponentArray(
         alpha=exp(p_repr.alpha),
         tT=exp(p_repr.tT),
