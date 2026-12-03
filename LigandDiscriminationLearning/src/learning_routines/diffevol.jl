@@ -4,6 +4,7 @@ using Optimization, OptimizationBBO
 # takes and returns p_repr_ig (and only trains/computes loss using p_repr_ig.p_classical)
 function bbo_learn(learning_problem, p_repr_ig)
 
+    
     function obj_func(x, p)
         # UNTESTED: define reconstruct_learning_params_from_array to handle p_repr_ig structureFlexiSpace/FlexiBasicLearning/src/learning_protocols/diffevol.jl
         # UNTESTED: define LearningProblem in LigandDiscriminationLearning.jl to include model and data
@@ -36,14 +37,17 @@ function bbo_learn(learning_problem, p_repr_ig)
         ub= represent(learning_problem.model.p_derepresented_upperbounds, learning_problem.model))
 
     # solve optimization problem
+    t0 = time()
+
     sol = solve(prob, OptimizationBBO.BBO_adaptive_de_rand_1_bin(); callback=callback, maxiters=maxiters)
 
+    time_elapsed = time() - t0
     # is it converged
     println("success?", sol.retcode)
     fit_params_repr = reconstruct_learning_params_from_array(sol.u, p_repr_ig, learning_problem.model)
     # final_params_derepr = CombiCellModelLearning.derepresent_all(final_params_repr, intPoints, learning_problem.model)
     # UNTESTED: define derepresent_all in LigandDiscriminationLearning.jl
-    result = (fit_params_repr = fit_params_repr, fit_params_derepr = derepresent_all(fit_params_repr, learning_problem.model), loss_history = loss_history) # returns p_repr
+    result = (fit_params_repr = fit_params_repr, fit_params_derepr = derepresent_all(fit_params_repr, learning_problem.model), loss_history = loss_history, time = time_elapsed) # returns p_repr
 
     return result
 end

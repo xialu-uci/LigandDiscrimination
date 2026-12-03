@@ -1,4 +1,4 @@
-struct ModelKPLIFF <: AbstractClassicalModel
+struct ModelClassicalKPXO <: AbstractClassicalModel
     p_classical_derepresented_ig::ComponentArray{Float64} # classical parameters
     p_derepresented_lowerbounds::ComponentArray{Float64} # lower bounds for derepresented parameters
     p_derepresented_upperbounds::ComponentArray{Float64} # upper bounds for derepresented parameters
@@ -8,32 +8,20 @@ struct ModelKPLIFF <: AbstractClassicalModel
     
 end
 
-# for now CN is C1 # add back nKP
-function make_ModelKPLIFF(;)
+function make_ModelClassicalKPXO(;)
    # close initial guess 
     p_classical_derepresented_ig = ComponentArray(
         # fI=0.5,
-        # binding
         alpha=1.9e6,
         tT=600,
         g1=0.8,
         k_on_2d=14.0, #(12,16)
-        # proofreading w limited signaling
         kP=0.5, #(0.3,0.7)
         nKP=2.0, #(1.5,2.5)
-        phi = 0.5, # phi is the rate that C_N becomes nonsignaling complex C_N-
-        # iff
-        lambda=0.08, #(0.03,0.1) C_N activates Y
-        delta=0.1, # C_N inhibits P
-        mu = 0.5, # Y activates P
-        yT= 300, # total amount of activator y
-        pT = 0.95, # basically o1 max
-        p_up = 0.5, # base activation of P in absence of Y and C_N
-        p_deg = 0.5, # degradation rate of P
-        y_up = 0.5, # base activation of Y in absence of C_N
-        y_deg = 0.5 # degradation rate of Y
-
-        
+        lambdaX=0.08, #(0.03,0.1)
+        nC=2.0, #(1.5,2.5)
+        XO1=0.5, #(0.3,0.7)
+        O1max=0.8, #(0.7,1.0)
         
     )
 
@@ -46,18 +34,16 @@ function make_ModelKPLIFF(;)
         tT=1e-5,
         g1=1e-5,
         k_on_2d=1e-5,
-        kP=1e-3,
-        nKP=1.0,
-        phi = 1e-3,
-        lambda=1e-5,
-        delta=1e-5,
-        mu = 1e-3,
-        yT=10,
-        pT = 0.1,
-        p_up = 1e-5,
-        p_deg = 1e-5,
-        y_up = 1e-5,
-        y_deg = 1e-5
+        kP=0.1,
+        nKP=1e-3,
+        lambdaX=1e-5,
+        nC=0.01 ,
+        XO1=0.01,
+        O1max=0.1,
+        # O2max=10.0,
+        # O2max=0.0
+        # extraCD2 = 0.5, # have to change how handling this later
+        # extraPD1 = 20.0
     )
 
    
@@ -67,20 +53,14 @@ function make_ModelKPLIFF(;)
         # fI= 1.0,
         alpha=1e9,
         tT=1000.0,
-        g1=1e4,
+        g1=100.0,
         k_on_2d=100.0,
-        kP=1e2,
-        nKP = 4.0,
-        phi = 1e3,
-        lambda=1000.0,
-        delta=1000.0,
-        mu = 1e2,
-        yT=1000.0,
-        pT = 1.0,
-        p_up = 1e5,
-        p_deg = 1e5,
-        y_up = 1e5,
-        y_deg = 1e5
+        kP=2.0,
+        nKP=4.0,
+        lambdaX=1000.0,
+        nC=5.0,
+        XO1=1.0,
+        O1max=1.0,
         # O2max=200.0,
         # O2max=0.0
         # extraCD2 = 1.0; # have to change how handling later
@@ -91,7 +71,7 @@ function make_ModelKPLIFF(;)
     u0 = [0.0]
 
     params_repr_ig = ComponentArray(
-        p_classical=represent_on_type(p_classical_derepresented_ig, ModelKPLIFF),
+        p_classical=represent_on_type(p_classical_derepresented_ig, ModelClassicalKPXO),
         # p_extra = represent_on_type(p_extra_derepresented_ig, ModelCombiClassic)
         # no flex
     )
@@ -106,7 +86,7 @@ function make_ModelKPLIFF(;)
     
 
 
-    return ModelKPLIFF(
+    return ModelClassicalActivation(
         p_classical_derepresented_ig,
         p_derepresented_lowerbounds,
         p_derepresented_upperbounds,
@@ -117,27 +97,21 @@ function make_ModelKPLIFF(;)
     )
 end
 
-function fw(x::Vector{Float64}, kD::Vector{Float64}, p_class, model::ModelKPLIFF; gradient_mode = false)
+function fw(x::Vector{Float64}, kD::Vector{Float64}, p_class, model::ModelClassicalKPXO; gradient_mode = false)
 
+   alpha, tT, g1, k_on_2d, kP, nKP, lambdaX, nC, XO1, O1max = p_class
 
-    alpha, tT, g1, k_on_2d, kP, nKP, phi, lambda, delta, mu, yT,pT, p_up, p_deg, y_up, y_deg = p_class
+    CT = 0.5*(alpha * x .+ tT .+ (g1/k_on_2d *kD).- sqrt.((alpha * x .+ tT .+ (g1/k_on_2d *kD)).^2 .- 4 * alpha * tT * x ))
 
-    k_ratio = g1 / k_on_2d .* kD
-    k_off = g1 .* kD
+    CN = (1 ./(1 .+ g1/kP .* kD)).^nKP .* CT
+    X = CN.^nC ./ (lambdaX^nC .+ CN.^nC)
+    O1_unscaled = X ./ (XO1 .+ X) # set up like this in prep for flexi functions
+    O1 = O1max .* O1_unscaled
 
-    CT = 0.5*(alpha * x .+ tT .+ (k_ratio).- sqrt.((alpha * x .+ tT .+ (k_ratio)).^2 .- 4 * alpha * tT * x ))
-    
-    CN = (1 ./(phi .+ k_off ./ kP)) .* (k_off ./ (k_off .+ kP)) .^ (nKP-1.0) .* (k_off)./(k_off .+ kP) .* CT 
-   
-    Y = yT * (y_up .+ lambda * CN) ./ (y_up .+ lambda * CN .+ y_deg)
-    P = pT * (p_up .+ delta * Y) ./ (p_up .+ delta * Y .+ p_deg .+ mu * CN) # P is basically O1 here
-
-    # println(length(O1))
-
-    return P
+    return O1
 end
 
-function get_potency(kD_list::Vector{Float64}, p_class, model::ModelKPLIFF; potency_threshold = .15, xmin = 1e-8, xmax = 1e-1, num_points = 1000)
+function get_potency(kD_list::Vector{Float64}, p_class, model::ModelClassicalKPXO; potency_threshold = .15, xmin = 1e-8, xmax = 1e-1, num_points = 1000)
     # if logbase == 2
     #     logfunction = log2
     # elseif logbase == 10
@@ -152,7 +126,7 @@ function get_potency(kD_list::Vector{Float64}, p_class, model::ModelKPLIFF; pote
     kD_full = repeat(kD_list, inner=length(x)) # repeat each kD for each dose
     x = repeat(x, outer=length(kD_list)) # repeat each x for each kD
    
-    O1 = fw(x::Vector{Float64}, kD_full::Vector{Float64}, p_class, model::ModelKPLIFF; gradient_mode = false)
+    O1 = fw(x::Vector{Float64}, kD_full::Vector{Float64}, p_class, model::ModelClassicalKPXO; gradient_mode = false)
     p_list = Vector{Float64}(undef, length(kD_list))
     activation = Vector{Float64}(undef, length(kD_list))
 
@@ -176,7 +150,7 @@ end
 
 
 
-function represent_on_type(p_derepresented, model_by_type::Type{ModelKPLIFF})
+function represent_on_type(p_derepresented, model_by_type::Type{ModelClassicalKPXO})
     return ComponentArray(
         # fI=log(p_derepresented.fI),  # log
         alpha=log(p_derepresented.alpha),
@@ -184,26 +158,18 @@ function represent_on_type(p_derepresented, model_by_type::Type{ModelKPLIFF})
         g1=log(p_derepresented.g1),
         k_on_2d=log(p_derepresented.k_on_2d),
         kP=log(p_derepresented.kP),
-        nKP=log(p_derepresented.nKP),
-        phi=log(p_derepresented.phi),
-        lambda=log(p_derepresented.lambda),
-        delta=log(p_derepresented.delta),
-        mu=log(p_derepresented.mu),
-        yT=log(p_derepresented.yT),
-        pT=log(p_derepresented.pT),
-        p_up=log(p_derepresented.p_up),
-        p_deg=log(p_derepresented.p_deg),
-        y_up=log(p_derepresented.y_up),
-        y_deg=log(p_derepresented.y_deg),
-    
-    
+        nKP=sqrt(p_derepresented.nKP),
+        lambdaX=log(p_derepresented.lambdaX),
+        nC=sqrt(p_derepresented.nC),
+        XO1=log(p_derepresented.XO1),
+        O1max=log(p_derepresented.O1max),  # log
         # O2max=log(p_derepresented.O2max),
     )
     
     
 end
 
-function derepresent(p_repr, model::ModelKPLIFF)
+function derepresent(p_repr, model::ModelClassicalKPXO)
     return ComponentArray(
         alpha=exp(p_repr.alpha),
         tT=exp(p_repr.tT),
@@ -211,17 +177,11 @@ function derepresent(p_repr, model::ModelKPLIFF)
         k_on_2d=exp(p_repr.k_on_2d),
        #  kD=exp(p_repr.kD),
         kP=exp(p_repr.kP),
-        nKP=exp(p_repr.nKP),
-        phi=exp(p_repr.phi),
-        lambda=exp(p_repr.lambda), 
-        delta=exp(p_repr.delta),
-        mu=exp(p_repr.mu),
-        yT=exp(p_repr.yT),
-        pT=exp(p_repr.pT),
-        p_up=exp(p_repr.p_up),
-        p_deg=exp(p_repr.p_deg),
-        y_up=exp(p_repr.y_up),
-        y_deg=exp(p_repr.y_deg) 
+        nKP=(p_repr.nKP)^2,
+        lambdaX=exp(p_repr.lambdaX),
+        nC=(p_repr.nC)^2,
+        XO1=exp(p_repr.XO1),
+        O1max=exp(p_repr.O1max),  
     )
     
 end

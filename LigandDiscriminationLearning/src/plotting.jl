@@ -122,6 +122,7 @@ end
 
 function plot_loss(result; save_path = nothing)
     loss_history = result isa AbstractVector ? result : result.loss_history
+    time = result isa AbstractVector ? nothing : result.time
     losses = Float64.(collect(loss_history))
 
     # Drop non-finite values (Inf/NaN) so the plot and log scale don't break
@@ -152,7 +153,7 @@ function plot_loss(result; save_path = nothing)
     final_loss = vals[end]
     best_loss = best_so_far[end]
     CairoMakie.Label(fig[2, 1],
-        "Final loss: $(round(final_loss; sigdigits = 4))   |   Best loss: $(round(best_loss; sigdigits = 4))   |   Iterations: $(length(losses))";
+        "Final loss: $(round(final_loss; sigdigits = 4))   |   Best loss: $(round(best_loss; sigdigits = 4))   |   Iterations: $(length(losses))   |   Time: $(round(time; sigdigits = 4))";
         fontsize = 12, tellwidth = false)
 
     if save_path !== nothing
