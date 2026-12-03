@@ -8,7 +8,7 @@ struct ModelKPLIFF <: AbstractClassicalModel
     
 end
 
-# for now CN is C1
+# for now CN is C1 # add back nKP
 function make_ModelKPLIFF(;)
    # close initial guess 
     p_classical_derepresented_ig = ComponentArray(
@@ -20,12 +20,14 @@ function make_ModelKPLIFF(;)
         k_on_2d=14.0, #(12,16)
         # proofreading w limited signaling
         kP=0.5, #(0.3,0.7)
+        nKP=2.0, #(1.5,2.5)
         phi = 0.5, # phi is the rate that C_N becomes nonsignaling complex C_N-
         # iff
         lambda=0.08, #(0.03,0.1) C_N activates Y
         delta=0.1, # C_N inhibits P
         mu = 0.5, # Y activates P
         yT= 300, # total amount of activator y
+        pT = 0.95, # basically o1 max
         p_up = 0.5, # base activation of P in absence of Y and C_N
         p_deg = 0.5, # degradation rate of P
         y_up = 0.5, # base activation of Y in absence of C_N
@@ -44,16 +46,18 @@ function make_ModelKPLIFF(;)
         tT=1e-5,
         g1=1e-5,
         k_on_2d=1e-5,
-        kP=0.1,
-        phi = 0.1,
+        kP=1e-3,
+        nKP=1.0,
+        phi = 1e-3,
         lambda=1e-5,
         delta=1e-5,
         mu = 1e-3,
         yT=10,
-        p_up = 1e-3,
-        p_deg = 1e-3,
-        y_up = 1e-3,
-        y_deg = 1e-3
+        pT = 0.1,
+        p_up = 1e-5,
+        p_deg = 1e-5,
+        y_up = 1e-5,
+        y_deg = 1e-5
     )
 
    
@@ -63,20 +67,20 @@ function make_ModelKPLIFF(;)
         # fI= 1.0,
         alpha=1e9,
         tT=1000.0,
-        g1=100.0,
+        g1=1e4,
         k_on_2d=100.0,
-        kP=2.0,
-        lambdaX=1000.0,
-        nC=5.0,
-        phi = 2.0,
+        kP=1e2,
+        nKP = 4.0,
+        phi = 1e3,
         lambda=1000.0,
         delta=1000.0,
         mu = 1e2,
         yT=1000.0,
-        p_up = 1e2,
-        p_deg = 1e2,
-        y_up = 1e2,
-        y_deg = 1e2
+        pT = 1.0,
+        p_up = 1e5,
+        p_deg = 1e5,
+        y_up = 1e5,
+        y_deg = 1e5
         # O2max=200.0,
         # O2max=0.0
         # extraCD2 = 1.0; # have to change how handling later
@@ -116,17 +120,17 @@ end
 function fw(x::Vector{Float64}, kD::Vector{Float64}, p_class, model::ModelKPLIFF; gradient_mode = false)
 
 
-    alpha, tT, g1, k_on_2d, kP, phi, lambda, delta, mu, yT, p_up, p_deg, y_up, y_deg = p_class
+    alpha, tT, g1, k_on_2d, kP, nKP, phi, lambda, delta, mu, yT,pT, p_up, p_deg, y_up, y_deg = p_class
 
     k_ratio = g1 / k_on_2d .* kD
     k_off = g1 .* kD
 
     CT = 0.5*(alpha * x .+ tT .+ (k_ratio).- sqrt.((alpha * x .+ tT .+ (k_ratio)).^2 .- 4 * alpha * tT * x ))
     
-    CN = (1 ./(phi .+ k_off ./ kP)) .* (k_off)./(k_off .+ kP) .* CT 
+    CN = (1 ./(phi .+ k_off ./ kP)) .* (k_off ./ (k_off .+ kP)) .^ (nKP-1.0) .* (k_off)./(k_off .+ kP) .* CT 
    
     Y = yT * (y_up .+ lambda * CN) ./ (y_up .+ lambda * CN .+ y_deg)
-    P = (p_up .+ delta * Y) ./ (p_up .+ delta * Y .+ p_deg .+ mu * CN) # P is basically O1 here
+    P = pT * (p_up .+ delta * Y) ./ (p_up .+ delta * Y .+ p_deg .+ mu * CN) # P is basically O1 here
 
     # println(length(O1))
 
@@ -180,15 +184,18 @@ function represent_on_type(p_derepresented, model_by_type::Type{ModelKPLIFF})
         g1=log(p_derepresented.g1),
         k_on_2d=log(p_derepresented.k_on_2d),
         kP=log(p_derepresented.kP),
+        nKP=log(p_derepresented.nKP),
         phi=log(p_derepresented.phi),
         lambda=log(p_derepresented.lambda),
         delta=log(p_derepresented.delta),
         mu=log(p_derepresented.mu),
         yT=log(p_derepresented.yT),
+        pT=log(p_derepresented.pT),
         p_up=log(p_derepresented.p_up),
         p_deg=log(p_derepresented.p_deg),
         y_up=log(p_derepresented.y_up),
-        y_deg=log(p_derepresented.y_deg)
+        y_deg=log(p_derepresented.y_deg),
+    
     
         # O2max=log(p_derepresented.O2max),
     )
@@ -204,11 +211,13 @@ function derepresent(p_repr, model::ModelKPLIFF)
         k_on_2d=exp(p_repr.k_on_2d),
        #  kD=exp(p_repr.kD),
         kP=exp(p_repr.kP),
+        nKP=exp(p_repr.nKP),
         phi=exp(p_repr.phi),
         lambda=exp(p_repr.lambda), 
         delta=exp(p_repr.delta),
         mu=exp(p_repr.mu),
         yT=exp(p_repr.yT),
+        pT=exp(p_repr.pT),
         p_up=exp(p_repr.p_up),
         p_deg=exp(p_repr.p_deg),
         y_up=exp(p_repr.y_up),
