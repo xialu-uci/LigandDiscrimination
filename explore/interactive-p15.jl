@@ -56,6 +56,49 @@ classical_activation_specs = [
     (:thr,     0.01:0.01:0.9,  0.15,         :lin),   # potency threshold (must stay below O1max)
 ]
 
+function kpliff_response(x, kD, kP, q)
+    (; alpha, tT, g1, k_on_2d, phi, lambda, delta, mu, yT, p_up, p_deg, y_up, y_deg) = q
+
+    k_ratio = g1 / k_on_2d * kD
+    k_off = g1 * kD
+
+    CT = 0.5 * (alpha * x + tT + k_ratio - sqrt((alpha * x + tT + k_ratio)^2 - 4 * alpha * tT * x))
+    CN = (1 / (phi + k_off / kP)) * (k_off / (k_off + kP)) * CT
+    Y = yT * (y_up + lambda * CN) / (y_up + lambda * CN + y_deg)
+    P = (p_up + delta * Y) / (p_up + delta * Y + p_deg + mu * CN)
+
+    # k_ratio = g1 / k_on_2d .* kD
+    # k_off = g1 .* kD
+
+    # CT = 0.5*(alpha * x .+ tT .+ (k_ratio).- sqrt.((alpha * x .+ tT .+ (k_ratio)).^2 .- 4 * alpha * tT * x ))
+    
+    # CN = (1 ./(phi .+ k_off ./ kP)) .* (k_off)./(k_off .+ kP) .* CT 
+   
+    # Y = yT * (y_up .+ lambda * CN) ./ (y_up .+ lambda * CN .+ y_deg)
+    # P = (p_up .+ delta * Y) ./ (p_up .+ delta * Y .+ p_deg .+ mu * CN)
+
+    return P
+end
+
+kpliff_specs = [
+    (:alpha,   0:0.02:9,       log10(1.9e6), :log),   # 1 to 1e9
+    (:tT,      -5:0.02:3,      log10(600),   :log),   # 1e-5 to 1e3
+    (:g1,      -5:0.02:2,      log10(0.8),   :log),   # 1e-5 to 100
+    (:k_on_2d, -5:0.02:2,      log10(14.0),  :log),   # 1e-5 to 100
+    # (:kP,      -3:0.01:3,      log10(0.5),          :log),
+    (:phi,     -3:0.01:3,      log10(0.5),   :log),
+    (:lambda,  -5:0.02:3,      log10(0.08),  :log),
+    (:delta,   -5:0.02:3,      log10(0.1),  :log),
+    (:mu,      -3:0.02:2,     log10(0.5),  :log),
+    (:yT,       2:0.02:4,      log10(300),    :log),
+    (:p_up,    -4:0.02:2,     log10(0.5),  :log),
+    (:p_deg,   -4:0.02:2,     log10(0.5),  :log),
+    (:y_up,    -4:0.02:2,     log10(0.5),  :log),
+    (:y_deg,   -4:0.02:2,     log10(0.5),  :log),
+    (:thr,    0.01:0.01:0.9,  0.15,         :lin),   # potency threshold (must stay below O1max)
+]
+
+
 
 # ---------- build a potency function from any response function ----------
 # Scans a log-spaced dose grid and returns the first dose with response >= thr (NaN if none),
@@ -151,8 +194,14 @@ fig2 = explore_3d(p15_classical_activation, classical_activation_specs;
                   logkP_range = (-1, log10(2.0)),
                   zlims = (-8, -1))
 
+p15_kpliff = make_grid_potency(kpliff_response; xmin = 1e-8, xmax = 1e-1)
+fig3 = explore_3d(p15_kpliff, kpliff_specs;
+                  logkP_range = (-1, log10(2.0)),
+                  zlims = (-8, -1))
+
 screen1 = display(GLMakie.Screen(), fig1)
 screen2 = display(GLMakie.Screen(), fig2)
+screen3 = display(GLMakie.Screen(), fig3)
 
 # keep the script alive until both windows are closed (only matters when run as a script)
 if !isinteractive()
