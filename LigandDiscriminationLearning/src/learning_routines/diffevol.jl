@@ -23,8 +23,8 @@ function bbo_learn(learning_problem, p_repr_ig)
 
     # callback is a function called at each iteration, s.t. optimzation stops if it returns true
     config = CallbackConfig() # just stores info for callback function in fields
-    callback, loss_history = create_bbo_callback_with_early_termination(
-    config, maxiters) #UNTESTED: define create_bbo_callback_with_early_termination in LigandDiscriminationLearning.jl
+    callback, loss_history, full_loss_history = create_bbo_callback_with_early_termination(
+    config, maxiters, learning_problem, p_repr_ig) #UNTESTED: define create_bbo_callback_with_early_termination in LigandDiscriminationLearning.jl
 
 
 
@@ -47,7 +47,7 @@ function bbo_learn(learning_problem, p_repr_ig)
     fit_params_repr = reconstruct_learning_params_from_array(sol.u, p_repr_ig, learning_problem.model)
     # final_params_derepr = CombiCellModelLearning.derepresent_all(final_params_repr, intPoints, learning_problem.model)
     # UNTESTED: define derepresent_all in LigandDiscriminationLearning.jl
-    result = (fit_params_repr = fit_params_repr, fit_params_derepr = derepresent_all(fit_params_repr, learning_problem.model), loss_history = loss_history, time = time_elapsed) # returns p_repr
+    result = (fit_params_repr = fit_params_repr, fit_params_derepr = derepresent_all(fit_params_repr, learning_problem.model), loss_history = loss_history, full_loss_history = full_loss_history, time = time_elapsed) # returns p_repr
 
     return result
 end

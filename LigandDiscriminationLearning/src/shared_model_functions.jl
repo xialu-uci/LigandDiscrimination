@@ -55,6 +55,7 @@ end
 
 # Template-based reconstruction functions for flexi models  
 function reconstruct_learning_params_from_array(classical_params_array, p_repr_all, model::AbstractModel)
+    # println(classical_params_array)
     keys_list = collect(keys(p_repr_all.p_classical))
     p_repr_classical = ComponentArray{Float64}(;
         (keys_list[i] => classical_params_array[i] for i in eachindex(classical_params_array))...

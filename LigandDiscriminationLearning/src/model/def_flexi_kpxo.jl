@@ -102,7 +102,7 @@ end
 
 function fw(x::Vector{Float64}, kD::Vector{Float64}, params, model::ModelFlexiKPXO; gradient_mode = false)
 
-    alpha, tT, g1, k_on_2d, kP, lambdaX, nC, XO1, O1max = params.p_class
+    alpha, tT, g1, k_on_2d, kP, lambdaX, nC, XO1, O1max = params.p_classical
     flex1_params = params.flex1_params
 
     function solve_c3(xi, kDi, p_class, flex1_params)
@@ -113,7 +113,7 @@ function fw(x::Vector{Float64}, kD::Vector{Float64}, params, model::ModelFlexiKP
         function f!(F, u)
             P, T, c0, c1, c2, c3 = u
             #     -k_on_2d * P * T + k_off * (c0 + c1 + c2 + c3) = 0
-            F[1] = k_on_2d * FlexiFunction.evaluate_decompress(P*T / (P*T + 1.0), flex1_params; gradient_mode = gradient_mode) * (P*T + 1.0) - (koff + kP)*c0
+            F[1] = k_on_2d * FlexiFunctions.evaluate_decompress(P*T / (P*T + 1.0), flex1_params; gradient_mode = gradient_mode) * (P*T + 1.0) - (koff + kP)*c0
             F[2] = kP*c0   - (koff + kP)*c1
             F[3] = kP*c1   - (koff + kP)*c2
             F[4] = kP*c2   - koff*c3
@@ -126,7 +126,7 @@ function fw(x::Vector{Float64}, kD::Vector{Float64}, params, model::ModelFlexiKP
         return max(sol.zero[6], 0.0)   # guard against tiny negatives before c3^nC
     end
 
-    c3 = solve_c3.(x, kD, Ref(p_class))
+    c3 = solve_c3.(x, kD, Ref(params.p_classical), Ref(flex1_params))
 
     X = c3 .^ nC ./ (lambdaX ^ nC .+ c3 .^ nC)
     O1_unscaled = X ./ (XO1 .+ X)

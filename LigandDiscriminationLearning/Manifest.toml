@@ -2,7 +2,7 @@
 
 julia_version = "1.11.6"
 manifest_format = "2.0"
-project_hash = "8f7bb753e2d5cac36f90017b2a5ade07a00986cb"
+project_hash = "95c0745257d46b4405f942433ec64960d31aaf73"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -2038,6 +2038,12 @@ deps = ["Optim", "OptimizationBase", "SciMLBase", "SparseArrays"]
 git-tree-sha1 = "214a40c3e5bf26fbf240ce15dceff0f3d8794b56"
 uuid = "36348300-93cb-4f02-beb5-3c3902f8871e"
 version = "0.4.23"
+
+[[deps.OptimizationOptimisers]]
+deps = ["Logging", "Optimisers", "OptimizationBase", "SciMLBase", "SciMLLogging"]
+git-tree-sha1 = "a18cc91f3b1849e3ecd129681b197e41cd4754fd"
+uuid = "42dfb2eb-d2b4-4451-abcd-913932933ac1"
+version = "0.3.26"
 
 [[deps.Opus_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]

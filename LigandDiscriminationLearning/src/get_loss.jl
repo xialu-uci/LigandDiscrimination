@@ -1,6 +1,11 @@
-function get_loss(params; learning_problem::LearningProblem{M}, gradient_mode = false) where {M<:AbstractModel}
+function get_loss(params; learning_problem::LearningProblem{M}, gradient_mode = false, full = false) where {M<:AbstractModel}
    
-    data = learning_problem.data[learning_problem.mask,:]
+    
+    if !full
+        data = learning_problem.data[learning_problem.mask, :]
+    else
+        data = learning_problem.data
+    end
     # println(data)
     in1 = data[:,1] # x in rd, kD in p15
     # println("x: ", in1)

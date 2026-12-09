@@ -12,6 +12,8 @@ using Optim, Optimization, OptimizationEvolutionary
 using OptimizationOptimJL
 using OptimizationBBO # This contains BBO Differential Evolution
 using OptimizationNLopt # This contains NLopt algorithms including LN_SBPLX
+using OptimizationOptimisers
+
 import NLopt # For direct NLopt debugging in simplex.jl
 
 using Optimisers, Zygote
@@ -64,6 +66,8 @@ include("model/def_flexi_kpxo.jl")
 include("get_loss.jl")
 include("learning_routines/base.jl") # CallbackConfig defined in here...
 include("learning_routines/diffevol.jl")
+include("learning_routines/grad_desc.jl")
+include("learning_routines/mixed.jl")
 
 # include other helpers
 include("shared_model_functions.jl")

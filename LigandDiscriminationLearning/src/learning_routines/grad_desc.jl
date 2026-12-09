@@ -5,7 +5,6 @@ using SciMLSensitivity
 using LineSearches
 using Zygote
 # using FlexiBasicLearning
-using FiniteDiff
 using ForwardDiff
 
 
@@ -17,7 +16,7 @@ function gradient_descent_learn(learning_problem, ig;
     linesearch=nothing, # for gd or bfgs
     maxiters=10000, 
     print_frequency = 1000, 
-    save_parameters = false, 
+    save_parameters = true, 
 )
 
     # timing
@@ -37,11 +36,12 @@ function gradient_descent_learn(learning_problem, ig;
        return loss
     end
 
-    config = CallbackConfig(;print_frequency = print_frequency, save_parameters = save_parameters, time_grads = time_grads)
+    config = CallbackConfig(;print_frequency = print_frequency, save_parameters = save_parameters)
 
 
 
     loss_history = Float64[]
+    full_loss_history = Float64[] # full data
     best_loss = Ref(Inf)
     best_params = Ref{Any}(nothing)
     # opt_swap = false # flag to indicate if we have swapped to backup optimizer
@@ -51,13 +51,11 @@ function gradient_descent_learn(learning_problem, ig;
 
     parameter_history = config.save_parameters ? [] : nothing
     gradient_history = config.save_parameters ? [] : nothing
-    grad_time_history = config.time_grads ? [] : nothing
-    grad_alloc_history = config.time_grads ? [] : nothing # new
     
-    timing_buf = config.time_grads ? zeros(n) : nothing 
-
     function callback(p, lossval)
         push!(loss_history, lossval)
+        full_loss = get_loss(ComponentArray(p_classical = p_classical_fixed, flex1_params = p.u); learning_problem=learning_problem, gradient_mode=false, full=true)
+        push!(full_loss_history, full_loss)
         current_iter = length(loss_history)
         
         if lossval < best_loss[]
@@ -73,16 +71,7 @@ function gradient_descent_learn(learning_problem, ig;
             # end   
         end
 
-        if config.time_grads
-            grad_fn!(timing_buf, p.u, nothing)  # warm-up / compilation
-            t0 = time_ns() # TODO: add memory
-            grad_fn!(timing_buf, p.u, nothing)
-            elapsed = (time_ns() - t0) / 1e9
-            push!(grad_time_history, elapsed)
-
-            allocs = @allocated grad_fn!(timing_buf, p.u, nothing) # new
-            push!(grad_alloc_history, allocs) # new
-        end
+        
 
 
         if config.verbose && current_iter % config.print_frequency == 0 
@@ -101,11 +90,8 @@ function gradient_descent_learn(learning_problem, ig;
 
 
 
-    if config.time_grads
-        optf = Optimization.OptimizationFunction(flexi_loss; grad = counted_grad!)
-    else
-        optf = Optimization.OptimizationFunction(flexi_loss, Optimization.AutoForwardDiff())
-    end
+    optf = Optimization.OptimizationFunction(flexi_loss, Optimization.AutoForwardDiff())
+    
 
     flexi_ig = collect(ig.flex1_params) 
 
@@ -133,7 +119,7 @@ function gradient_descent_learn(learning_problem, ig;
     # p_classical does not change within a single gd so just add p_classical to the history of flex1_params
     full_parameter_history = config.save_parameters ? [ComponentArray(p_classical = ig.p_classical, flex1_params = p) for p in parameter_history] : nothing
     result = (fit_params_repr = fit_params_repr, fit_params_derepr = derepresent_all(fit_params_repr, learning_problem.model),
-     loss_history = loss_history, optimizer = optimizer, time = time,
+     loss_history = loss_history, full_loss_history = full_loss_history, optimizer = optimizer, time = time,
             gradient_history = config.save_parameters ? gradient_history : nothing,
             parameter_history = config.save_parameters ? full_parameter_history : nothing,
            )

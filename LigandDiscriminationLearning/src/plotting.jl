@@ -63,9 +63,9 @@ function plot_rd(data, p_derepr, model_constructor; save_path = nothing)
         rd = rd[valid_indices]
         x_dense = 10.0 .^ range(log10(minimum(x)), log10(maximum(x)); length=100)
         kD_dense = kD .* ones(length(x_dense)) 
-        rd_fit = fw(x_dense, kD_dense, p_class, model)
+        rd_fit = fw(x_dense, kD_dense, p_derepr, model)
 
-        rd_pred = fw(x, kD .* ones(length(x)), p_class, model)
+        rd_pred = fw(x, kD .* ones(length(x)), p_derepr, model)
         append!(sq_errs, (rd_pred .- rd) .^ 2)
 
         # println("rd: $(rd[1]), $(rd[end])")
@@ -92,14 +92,14 @@ function plot_p15_from_rd(data, p_derepr, model; save_path= nothing)
 
     kD_list = unique(data[:,2])
 
-    p15 = LigandDiscriminationLearning.get_potency(kD_list, p_class, model)[:,2]
+    p15 = LigandDiscriminationLearning.get_potency(kD_list, p_derepr, model)[:,2]
 
     # min_kD = minimum(kD_list)
     
 
     kD_dense = 2.0 .^ range(log2(minimum(kD_list)), log2(maximum(kD_list)); length=100)
 
-    p15_fit = LigandDiscriminationLearning.get_potency(kD_dense, p_class, model)[:,2]
+    p15_fit = LigandDiscriminationLearning.get_potency(kD_dense, p_derepr, model)[:,2]
 
     # masks for finite p15s 
 
@@ -121,7 +121,7 @@ function plot_p15_from_rd(data, p_derepr, model; save_path= nothing)
 end
 
 function plot_loss(result; save_path = nothing)
-    loss_history = result isa AbstractVector ? result : result.loss_history
+    loss_history = result isa AbstractVector ? result : result.full_loss_history
     time = result isa AbstractVector ? nothing : result.time
     losses = Float64.(collect(loss_history))
 
@@ -162,4 +162,37 @@ function plot_loss(result; save_path = nothing)
     end
 
     return fig
+end
+
+function plot_flexi_history(result; save_path = nothing)
+    parameter_history = result.parameter_history
+    flexi_mode_history = result.flexi_mode_history
+    # select flexi functions from the end of each epoch, with different colors for each epoch
+    epoch_end_indices = [(last(fmh) - first(fmh)) for fmh in flexi_mode_history]
+    epoch_end_indices = cumsum(epoch_end_indices) .+ 1
+    println(epoch_end_indices)
+    println(parameter_history[1])
+    flexi_parameter_history = [parameter_history[i].flex1_params for i in epoch_end_indices]
+
+    #plot
+    fig = CairoMakie.Figure(size = (800, 600))
+    ax = CairoMakie.Axis(fig[1, 1]; xlabel = "x", ylabel = "f(x)", title = "Flexi function evolution over epochs")
+    cmap = CairoMakie.cgrad(:viridis)
+    n = length(flexi_parameter_history)
+
+    for (i, flexi_params) in enumerate(flexi_parameter_history)
+        x_dense = range(0.0, 1.0; length=200)
+        y_dense = FlexiFunctions.evaluate_decompress.(x_dense, Ref(flexi_params))
+        CairoMakie.lines!(ax, x_dense, y_dense;
+            label = "Epoch $(i)",
+            color = cmap[n == 1 ? 0.0 : (i - 1) / (n - 1)])
+    end
+    CairoMakie.axislegend(ax; position = :rt)
+    if save_path !== nothing
+        CairoMakie.save(save_path, fig)
+        println("Saved flexi function evolution plot to $save_path")
+    end
+    return fig
+    
+    
 end
